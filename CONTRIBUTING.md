@@ -124,17 +124,12 @@ sibling through `pg_extension`, and no tool calls the listing to decide its basi
 ## The shared matrix
 
 Every tool runs the **same** PostgreSQL matrix, so a range claim means the same thing everywhere and a
-change moves all of them together. That is the rule. Today it is not yet true, and the difference is
-stated rather than glossed:
+change moves all of them together. Today that matrix is 14 to 19, with 19.0 the first stable 19 in it,
+and the family stack in `stacks/family.toml` runs the same six majors.
 
-- `pg_lock_tree` runs 14 to 19beta4.
-- `pg_bloat_cause` and `pg_limit_runway` run 14 to 18.
-
-19 is not in the later two because PostgreSQL 19 is not released: RC 1 was cut on 2026-10-15, RC 2 is
-planned for 2026-11-12, and general availability for 2026-11-19. The range is expected to move to 19
-across all three once it is GA, and together with the books, which state a range of their own.
-PostgreSQL 14 reaches end of life on 2026-11-12, so whether the floor stays at 14 is part of the same
-decision.
+The floor stays at 14 although PostgreSQL 14 reached end of life on 2026-11-12, so the tools stay
+useful to PG 14 users after that date. Anything newer than 14 is a per-feature check that degrades
+with a stated message, never a floor.
 
 ## Workflow policy
 

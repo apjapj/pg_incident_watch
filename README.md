@@ -14,11 +14,11 @@ the tools are held to, is this page and [ALERTS.md](ALERTS.md).
 This repository is <https://github.com/apjapj/pg_incident_watch>. It is one of four: this
 umbrella and the three extensions it covers.
 
-| Extension | Question it answers | State on 2026-10-20 |
+| Extension | Question it answers | State on 2026-12-26 |
 |---|---|---|
-| [`pg_lock_tree`](https://github.com/apjapj/pg_lock_tree) | what's stuck now | 1.2.0 on main, tagged `v1.2.0` and released; 538 pgTAP tests green on PG 14 to 19rc1 on both CI systems |
-| [`pg_bloat_cause`](https://github.com/apjapj/pg_bloat_cause) | what's slowing down | 0.5.0 on main, adding the `bloat_cause.holder_query` opt-in; `v0.4.1` is the newest tag and `v0.5.0` awaits its cut; 15 scenarios and 152 pgTAP tests green on PG 14 to 19 |
-| [`pg_limit_runway`](https://github.com/apjapj/pg_limit_runway) | what will break next | 0.5.1 on main, tagged `v0.5.1` and released, fixing the schema-USAGE bug the family stack found; 19 scenarios and 150 pgTAP tests green on PG 14 to 19 |
+| [`pg_lock_tree`](https://github.com/apjapj/pg_lock_tree) | what's stuck now | 1.6.0, tagged `v1.6.0` and released on GitHub and PGXN; 701 pgTAP tests green on PG 14 to 19 |
+| [`pg_bloat_cause`](https://github.com/apjapj/pg_bloat_cause) | what's slowing down | 0.7.1, tagged `v0.7.1` and released on GitHub and PGXN; 18 scenarios and 186 pgTAP tests green on PG 14 to 19 |
+| [`pg_limit_runway`](https://github.com/apjapj/pg_limit_runway) | what will break next | 0.7.3, tagged `v0.7.3` and released on GitHub and PGXN; 20 scenarios and 179 pgTAP tests green on PG 14 to 19 |
 
 The three extensions are separate repositories on purpose: install only what you need.
 Changing the contract or the plan, and what this repository's gate does not check:
@@ -26,13 +26,11 @@ Changing the contract or the plan, and what this repository's gate does not chec
 
 ## Start here
 
-New to the family? The [first five minutes](docs/first-five-minutes.md) gets you to the three first
-queries. If you are already in an incident, [Which tool first](docs/which-tool-first.md) is the
-paper decision tree.
-
-
 New to the family? [The first five minutes](docs/first-five-minutes.md) takes you from install to
 the three first queries, the grants that are easy to miss, and the one-row-at-a-time action rule.
+If you are already in an incident, [Which tool first](docs/which-tool-first.md) is the paper
+decision tree.
+
 
 ## Overview
 
@@ -103,10 +101,9 @@ it still holds, **Resolved** means it no longer does. pg_lock_tree is not change
    `cleared`, fixed in [ALERTS.md](ALERTS.md). Escalation is carried by two payload fields, `level`
    and `previous_level`, on the `alerting` event, not a third event value; `pg_lock_tree` sends them
    in 1.2.0. `escalated` stays in the vocabulary (rule 2) and is sent by no tool.
-3. **Open.** **"PostgreSQL 14 and later" outlives PG 14's support.** PG 14 reaches end of life on
+3. **Open.** **"PostgreSQL 14 and later" outlives PG 14's support.** PG 14 reached end of life on
    2026-11-12 (`pg_lock_tree/CONTRIBUTING.md`, "The matrix"). Decided on 2026-10-09: all three tools
-   keep 14 as their floor anyway, so they stay useful to PG 14 users for months after that date. See
-   next step 2.
+   keep 14 as their floor anyway, so they stay useful to PG 14 users after that date. See next step 2.
 4. **Open.** **"Installs with `CREATE EXTENSION`" needs the files on the server first.**
    `pg_lock_tree` is `trusted = false` and installs via `make install`; RDS and Aurora are explicitly
    not promised (`docs/reference.md`, "Also not a promise"). The overview should say so in the same
@@ -143,7 +140,7 @@ The one thing that makes three extensions a family rather than three repos. Deci
 ### 2. ~~Decide the version floor~~ **Done**
 
 Decided on 2026-10-09: **PostgreSQL 14 and later**, for all three tools, so they stay useful to PG 14 users past
-its end of life. PostgreSQL 14 reaches upstream end of life on 2026-11-12, and the floor is revisited then.
+its end of life. PostgreSQL 14 reached upstream end of life on 2026-11-12, and the floor stays at 14.
 
 Anything newer than 14 is a per-feature check that degrades with a stated message, never a floor.
 For example `pg_stat_user_tables.n_tup_newpage_upd` exists only on 16 and later, so on 14 and 15
@@ -162,9 +159,8 @@ sender carries `level` and `previous_level` on `alerting` with its own default c
 
 The first run found a real defect: `limit_runway_sequences()` required `SELECT` on a sequence but
 not `USAGE` on its schema, so `cron.jobid_seq` raised instead of being marked unreadable. Fixed in
-0.5.1. The stack runs on 14-18 now; 19 joins at GA, though the three tools' own CI already runs
-19rc1. The book's stacks work (plan item 4.6) should adopt this manifest format rather than
-invent a second one.
+0.5.1. The stack runs on 14 to 19: 19 joined once PostgreSQL 19.0 was released. The book's stacks
+work (plan item 4.6) should adopt this manifest format rather than invent a second one.
 
 ### 5. ~~Add `tool` to pg_lock_tree~~ **Done: pg_lock_tree 1.1.11**
 
@@ -194,8 +190,8 @@ Update this page and the PDF once 1 to 3 are decided: correct the version line, 
 
 ### 8. Make the family public, starting with pg_lock_tree
 
-The repositories are public, the current releases are tagged and released (`v1.2.0`, `v0.4.1`,
-`v0.5.1`), with `v0.5.0` on `pg_bloat_cause`'s main awaiting its tag, and `main` is protected by a
+The repositories are public, the current releases are tagged and released (`v1.6.0`, `v0.7.1`,
+`v0.7.3`), all three are on PGXN, and `main` is protected by a
 pull-request rule on both GitHub and Forgejo. The `SECURITY.md` files point at GitHub's private
 vulnerability reporting, which is enabled on all four.
 
