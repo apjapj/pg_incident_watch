@@ -15,7 +15,7 @@ different thing from one that cannot.
 
 **Do not open a public issue.** There are two ways to report privately, and either is fine.
 
-**By e-mail: linux.postgres+pg_incident_watch@gmail.com.** This works today, and it keeps working: the
+**By e-mail: security@slonik.vip.** This works today, and it keeps working: the
 address does not depend on anything about this repository.
 
 **By GitHub:** the **Report a vulnerability** button, on this repository's Security tab, under
