@@ -9,8 +9,10 @@ contract nobody will implement.
 
 - `pg_lock_tree` implements it, since 1.1.11. See its `docs/alerting.md`, and the shipped payloads
   [below](#pg_lock_trees-payloads-as-shipped).
-- `pg_bloat_cause` implements it from 0.4.0, and `pg_limit_runway` from 0.5.0. All three send the five
-  required keys and the escalation keys, `level` and `previous_level`, on `alerting`.
+- `pg_bloat_cause` implements it from 0.4.0, `pg_limit_runway` from 0.5.0, and `pg_config_risk` from
+  0.1.0. All four send the five required keys. The three escalating tools also send `level` and
+  `previous_level` on `alerting`; `pg_config_risk` is binary, sends `level` 1 with `previous_level`
+  null, and never escalates.
 
 The payload contract itself does not depend on the PostgreSQL version. The family's version floor,
 PostgreSQL 14 and later, is decided in the README, step 2.
@@ -21,7 +23,7 @@ Present in **every** payload from **every** tool.
 
 | key | type | meaning |
 |---|---|---|
-| `tool` | string | Which extension sent this. One of `pg_lock_tree`, `pg_bloat_cause`, `pg_limit_runway`. |
+| `tool` | string | Which extension sent this. One of `pg_lock_tree`, `pg_bloat_cause`, `pg_limit_runway`, `pg_config_risk`. |
 | `channel` | string | The channel it was sent on. Defaults to the tool's name. |
 | `event` | string | `alerting` or `cleared`. See below. `escalated` is reserved and sent by no tool. |
 | `subject` | string | What the alert is about, and **stable across the samples of one incident**. This is the dedup key. |
@@ -48,6 +50,8 @@ merely look similar**.
   listener reading a log a week later cannot resolve an OID.
 - **Limit-rooted** (`pg_limit_runway`): the limit's identity, such as `sequence public.orders_id_seq`
   or `xid wraparound`. Whatever makes it nameable in a message to a human.
+- **Setting-rooted** (`pg_config_risk`): `setting <name>`, such as `setting fsync`. The setting is the
+  problem, so it is the identity; its value can change without becoming a different incident.
 
 A tool whose natural subject changes between samples has a modelling problem, not a formatting one,
 and should say so rather than emit a subject that is subtly unstable.
@@ -74,8 +78,9 @@ escalation. The point of reading it after the increment is that "`notify_count`"
 here is invisible in prose. A level therefore counts how far an incident has climbed, one step per
 rung, and matches a per-tool severity that rises one step at a time, as `pg_bloat_cause`'s rungs do. The
 `cleared` payload carries the **last level reached** at `level`, with `previous_level` absent, so a
-listener sees how far the incident got before it cleared. All three tools send this: `pg_lock_tree`
-from 1.2.0, `pg_bloat_cause` from 0.4.0 and `pg_limit_runway` from 0.5.0.
+listener sees how far the incident got before it cleared. All four send `level`. The escalating
+three send the pair: `pg_lock_tree` from 1.2.0, `pg_bloat_cause` from 0.4.0 and `pg_limit_runway`
+from 0.5.0. `pg_config_risk` sends `level` 1 with `previous_level` null and never escalates.
 
 This was decided rather than assumed. A new event value would have meant every consumer writing a
 branch for something the payload can already say, and the escalation rule is unchanged either way:
@@ -131,6 +136,24 @@ ones. `waiting_for` is the lock mode and what it is on, and the relation is rend
 so it is schema-qualified only when it is off the reading session's `search_path`; it is not a stable
 key and is shown for a reader, not to route on.
 
+### `pg_config_risk`'s payload, as shipped
+
+`config_risk_notify()` sends one `alerting` per newly risky setting, and
+`config_risk_notify_resolved()` sends one `cleared` when the setting is no longer risky. It is
+binary in 0.1.0: `level` is 1 at onset and the cleared payload carries that same level;
+`previous_level` is present and null on `alerting` and omitted on `cleared`, because there is no
+escalation.
+
+```json
+{"tool":"pg_config_risk","subject":"setting fsync","sampled_at":"2026-10-26T10:00:00.000+01:00",
+ "channel":"config_risk","event":"alerting","level":1,"previous_level":null,
+ "setting":"fsync","value":"off","source":"configuration file","risk_level":"corruption"}
+```
+
+`setting`, `value`, `source` and `risk_level` are its own keys. `source` is the `pg_settings.source`
+value, and `value` is the setting's current value; neither is text from a configuration file. The
+cleared payload carries `setting`, `value`, `source` and `risk_level`, and omits `previous_level`.
+
 ## Optional keys
 
 | key | meaning |
@@ -144,9 +167,9 @@ key and is shown for a reader, not to route on.
    a breaking change.
 2. **Values are only ever added within a key.** `event` gains vocabulary; it does not lose any.
 3. **One channel per tool**, named for the tool's short name, so a listener can `LISTEN` to exactly
-   what it routes: `lock_tree`, `bloat_cause`, `limit_runway`. The short name rather than the full one
-   because `pg_lock_tree` shipped as `lock_tree` and renaming a channel that listeners already use
-   moves them off it silently, which is not a failure anyone would notice.
+   what it routes: `lock_tree`, `bloat_cause`, `limit_runway`, `config_risk`. The short name rather
+   than the full one because `pg_lock_tree` shipped as `lock_tree` and renaming a channel that
+   listeners already use moves them off it silently, which is not a failure anyone would notice.
    A shared `incident_watch` channel was considered and rejected: it would mean every consumer parses
    every payload to route it, which is the problem `tool` exists to solve.
    A listener should route on `tool`, which is correct whichever channel a tool sends on.
