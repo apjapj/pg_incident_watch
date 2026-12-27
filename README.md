@@ -8,8 +8,7 @@
 Umbrella for three small, independent, pure-SQL extensions. This repository holds the family's
 shared contract and plan, plus the one piece of code that belongs to the family rather than to
 any one tool: [`scripts/listen.sh`](scripts/listen.sh), a reference listener that follows all
-three tools at once. The planning document this was drafted from is not public; what is, and what
-the tools are held to, is this page and [ALERTS.md](ALERTS.md).
+three tools at once. What the tools are held to is this page and [ALERTS.md](ALERTS.md).
 
 This repository is <https://github.com/apjapj/pg_incident_watch>. It is one of four: this
 umbrella and the three extensions it covers.
@@ -159,8 +158,8 @@ sender carries `level` and `previous_level` on `alerting` with its own default c
 
 The first run found a real defect: `limit_runway_sequences()` required `SELECT` on a sequence but
 not `USAGE` on its schema, so `cron.jobid_seq` raised instead of being marked unreadable. Fixed in
-0.5.1. The stack runs on 14 to 19: 19 joined once PostgreSQL 19.0 was released. The book's stacks
-work (plan item 4.6) should adopt this manifest format rather than invent a second one.
+0.5.1. The stack runs on 14 to 19: 19 joined once PostgreSQL 19.0 was released. Any later stack
+should use this manifest format rather than invent a second one.
 
 ### 5. ~~Add `tool` to pg_lock_tree~~ **Done: pg_lock_tree 1.1.11**
 
@@ -185,15 +184,15 @@ socket and has no polling interval at all; that variant is not shipped because i
 
 ### 7. Release the overview
 
-Update this page and the PDF once 1 to 3 are decided: correct the version line, add the
+Update this page once 1 to 3 are decided: correct the version line, add the
 `make install` caveat, and link each tool's INSTALL.md as they appear.
 
 ### 8. Make the family public, starting with pg_lock_tree
 
 The repositories are public, the current releases are tagged and released (`v1.6.0`, `v0.7.1`,
-`v0.7.3`), all three are on PGXN, and `main` is protected by a
-pull-request rule on both GitHub and Forgejo. The `SECURITY.md` files point at GitHub's private
-vulnerability reporting, which is enabled on all four.
+`v0.7.3`), all three are on PGXN, and `main` is protected by a pull-request rule on both GitHub
+and Forgejo. The `SECURITY.md` files point at GitHub's private vulnerability reporting, which is
+enabled on all four.
 
 ## Decisions
 

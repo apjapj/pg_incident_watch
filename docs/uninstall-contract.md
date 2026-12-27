@@ -1,8 +1,7 @@
 # Clean drop: what each extension must show
 
-**Status: specification, no code.** Written 2026-10-21 for the internal lifecycle capture and the
-REMOVE band. It is the answer to "what does a clean `DROP EXTENSION` look like?" before a shared
-snapshot tool exists. The method is a catalogue snapshot diff around the drop; this note fixes the
+**Status: specification, no code.** Written 2026-10-21. It is the answer to "what does a clean
+`DROP EXTENSION` look like?" before a shared snapshot tool exists. The method is a catalogue snapshot diff around the drop; this note fixes the
 expected result, not the implementation.
 
 Until the shared snapshot tool is pinned, no extension gets a one-off uninstall test. The CI check

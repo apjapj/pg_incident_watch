@@ -1,8 +1,8 @@
 # The family stack: the three extensions installed together in one database.
 #
-# This is the first concrete "tested stack". The book's stacks work (plan item 4.6) should adopt
-# this format rather than invent another: a list of extensions, their pinned refs, the database,
-# and the checks that are about the combination rather than about one tool.
+# This is the first concrete "tested stack". Any later stack should adopt this format rather
+# than invent another: a list of extensions, their pinned refs, the database, and the checks
+# that are about the combination rather than about one tool.
 
 [stack]
 name = "family"
