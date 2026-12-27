@@ -11,7 +11,7 @@
 #     the shipped payloads parse and name the right event.
 #   - the listener agreeing with the contract: it must LISTEN on exactly the channels rule 3
 #     names, and its required-key list must be the table's, not a copy that has drifted.
-#   - the family licence staying byte-identical across all four repositories.
+#   - the family licence staying byte-identical across all the family's repositories.
 #   - every local link in the docs resolving, and the house no-em-dash rule.
 #
 # It does NOT check the senders' versions or status against this table. That would need the
@@ -116,10 +116,10 @@ if [ ! -f "$LISTENER" ]; then
   bad "$LISTENER is missing: the README and the plan point at it"
 else
   # Rule 3 names the channels. Take them from the contract sentence rather than from a list here.
-  contract_channels=$(sed -n 's/.*`lock_tree`, `bloat_cause`, `limit_runway`, `config_risk`.*/lock_tree bloat_cause limit_runway config_risk/p' ALERTS.md | head -1)
+  contract_channels=$(sed -n 's/.*`lock_tree`, `bloat_cause`, `limit_runway`, `config_risk`, `query_regress`.*/lock_tree bloat_cause limit_runway config_risk query_regress/p' ALERTS.md | head -1)
   [ -n "$contract_channels" ] \
     && ok "rule 3 names these channels: $contract_channels" \
-    || bad "could not find the channel list in rule 3 of ALERTS.md; expected one sentence naming lock_tree, bloat_cause, limit_runway, config_risk"
+    || bad "could not find the channel list in rule 3 of ALERTS.md; expected one sentence naming lock_tree, bloat_cause, limit_runway, config_risk, query_regress"
 
   # What the listener declares, from its own default assignment. Collapse runs of whitespace to a
   # single space rather than deleting every space, which would also delete the separators and make
@@ -163,10 +163,10 @@ fi
 
 # ---------------------------------------------------------------- the senders are named
 step "the senders are named"
-for t in pg_lock_tree pg_bloat_cause pg_limit_runway pg_config_risk; do
+for t in pg_lock_tree pg_bloat_cause pg_limit_runway pg_config_risk pg_query_regress; do
   grep -q "$t" ALERTS.md && ok "$t is named in ALERTS.md" || bad "$t is not named in ALERTS.md"
 done
-for t in pg_lock_tree pg_bloat_cause pg_limit_runway; do
+for t in pg_lock_tree pg_bloat_cause pg_limit_runway pg_config_risk pg_query_regress pg_migration_guard pg_index_waste; do
   grep -q "$t" README.md && ok "$t is named in README.md" || bad "$t is not named in README.md"
 done
 
@@ -185,7 +185,7 @@ step "every local link the docs mention exists"
 is_sibling_ref() {
   local p=$1
   # Explicit sibling repo prefix, e.g. pg_lock_tree/CONTRIBUTING.md
-  case "$p" in pg_lock_tree/*|pg_bloat_cause/*|pg_limit_runway/*|pg_config_risk/*) return 0 ;; esac
+  case "$p" in pg_lock_tree/*|pg_bloat_cause/*|pg_limit_runway/*|pg_config_risk/*|pg_query_regress/*|pg_migration_guard/*|pg_index_waste/*) return 0 ;; esac
   # A file this repo does not own but a sibling does. These appear as bare "docs/alerting.md",
   # "INSTALL.md", "scripts/matrix.sh" in prose that names the sibling in the same sentence, so they
   # are checked by name against what the siblings actually ship.

@@ -11,9 +11,10 @@ gate, and this file is how to work with it.
 ./scripts/check-contract.sh
 ```
 
-Seventeen checks, all pure text: the family licence stays byte-identical to the other
-three repositories, the shipped payloads in ALERTS.md carry all five required keys, both
-`alerting` and `cleared` appear, the three tools are named in both documents, local links
+Twenty-nine checks, all pure text: the family licence stays byte-identical to the other
+family repositories, the shipped payloads in ALERTS.md carry all five required keys, both
+`alerting` and `cleared` appear, every alert sender is named in ALERTS.md and every tool in
+the README, local links
 resolve, and no document contains an em-dash or an en-dash. It needs no database, no
 network and no superuser, so it runs the same on your machine and in CI, on both GitHub
 Actions and Forgejo.
@@ -33,20 +34,20 @@ These are the ways a change here can be wrong without the gate noticing.
   against the tags and the releases, not from memory. It has already been wrong twice: a
   sibling tagged but described as "not yet tagged", and another whose table named one
   tag where two existed.
-- **Whether the three tools still match the contract.** The gate checks ALERTS.md's
+- **Whether the alert senders still match the contract.** The gate checks ALERTS.md's
   examples against ALERTS.md. It cannot check a payload that ships in
   `pg_lock_tree/pg_lock_tree--*.sql`, because that is another repository. When you
   change what a tool sends, re-read its release SQL and its `docs/alerting.md`.
 - **Whether a link resolves somewhere else.** The gate checks links that point inside
-  this repository, and excludes sibling-repository references by design. The three
+  this repository, and excludes sibling-repository references by design. The
   extension links point at repositories that are separate and are not fetched by the gate.
 - **Whether a claim is true.** A sentence in the plan can be wrong and pass every check.
   That is what review is for.
 
 ## Changing the contract
 
-`ALERTS.md` is the one document the other three implementations are held to, so a change
-to it is a change to three repositories, not one.
+`ALERTS.md` is the one document the alert senders are held to, so a change to it is a change
+to every sender's repository, not one.
 
 - **Required keys are additive only and are never renamed.** `subject` is the
   deduplication key and its name has shipped since 1.1.11; renaming it would break every
@@ -58,11 +59,11 @@ to it is a change to three repositories, not one.
 
 ## Shared conventions
 
-Written once here so the three tools do not each reinvent them. Every object in the family follows
+Written once here so the tools do not each reinvent them. Every object in the family follows
 these, and `pg_lock_tree` is the reference because it shipped first.
 
 - **Naming.** Every object is prefixed with the tool name: `lock_tree_*`, `bloat_cause_*`,
-  `limit_runway_*`.
+  `limit_runway_*`, `query_regress_*`, `config_risk_*`, `migration_guard_*`, `index_waste_*`.
 - **Function shapes.** The same verbs, so muscle memory transfers: `_text()` reads, `_command()`
   returns runnable SQL and never runs it, `_sample()`, `_notify()`, `_notify_resolved()`, `_prune()`,
   `_history_size()`, and `_find()` for a search over the stored history. `_find()` is on the list
@@ -160,7 +161,7 @@ it, and a reader's eye catches it before anything else.
 
 ## Licensing
 
-`LICENSE` is the PostgreSQL Licence and is byte-identical across all four repositories of
+`LICENSE` is the PostgreSQL Licence and is byte-identical across all eight repositories of
 the family. The gate checks the md5. Do not reformat it, do not add a copyright line to
 another file, and do not make it "more standard": the text is GitHub's PostgreSQL
 template precisely so GitHub detects it and shows `PostgreSQL` in the sidebar.

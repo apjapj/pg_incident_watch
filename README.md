@@ -5,21 +5,27 @@
 
 **Detect, diagnose and act on PostgreSQL incidents from inside the database.**
 
-Umbrella for three small, independent, pure-SQL extensions. This repository holds the family's
+Umbrella for seven small, independent, pure-SQL extensions. This repository holds the family's
 shared contract and plan, plus the one piece of code that belongs to the family rather than to
-any one tool: [`scripts/listen.sh`](scripts/listen.sh), a reference listener that follows all
-three tools at once. What the tools are held to is this page and [ALERTS.md](ALERTS.md).
+any one tool: [`scripts/listen.sh`](scripts/listen.sh), a reference listener that follows every
+tool that sends alerts, at once. What the tools are held to is this page and [ALERTS.md](ALERTS.md).
 
-This repository is <https://github.com/apjapj/pg_incident_watch>. It is one of four: this
-umbrella and the three extensions it covers.
+This repository is <https://github.com/apjapj/pg_incident_watch>. It is one of eight: this
+umbrella and the seven extensions it covers.
 
-| Extension | Question it answers | State on 2026-12-26 |
+| Extension | Question it answers | State on 2026-12-27 |
 |---|---|---|
-| [`pg_lock_tree`](https://github.com/apjapj/pg_lock_tree) | what's stuck now | 1.6.0, tagged `v1.6.0` and released on GitHub and PGXN; 701 pgTAP tests green on PG 14 to 19 |
-| [`pg_bloat_cause`](https://github.com/apjapj/pg_bloat_cause) | what's slowing down | 0.7.1, tagged `v0.7.1` and released on GitHub and PGXN; 18 scenarios and 186 pgTAP tests green on PG 14 to 19 |
-| [`pg_limit_runway`](https://github.com/apjapj/pg_limit_runway) | what will break next | 0.7.3, tagged `v0.7.3` and released on GitHub and PGXN; 20 scenarios and 179 pgTAP tests green on PG 14 to 19 |
+| [`pg_lock_tree`](https://github.com/apjapj/pg_lock_tree) | what's stuck now | 1.6.0, tagged `v1.6.0`; 701 pgTAP tests green on PG 14 to 19 |
+| [`pg_bloat_cause`](https://github.com/apjapj/pg_bloat_cause) | what's slowing down | 0.7.1, tagged `v0.7.1`; 18 scenarios and 186 pgTAP tests green on PG 14 to 19 |
+| [`pg_limit_runway`](https://github.com/apjapj/pg_limit_runway) | what will break next | 0.7.3, tagged `v0.7.3`; 20 scenarios and 179 pgTAP tests green on PG 14 to 19 |
+| [`pg_query_regress`](https://github.com/apjapj/pg_query_regress) | what got slower since yesterday | 0.1.0, tagged `v0.1.0`; 132 pgTAP tests green on PG 14 to 19 |
+| [`pg_config_risk`](https://github.com/apjapj/pg_config_risk) | which setting is putting my data at risk | 0.1.0, tagged `v0.1.0`; 81 pgTAP tests green on PG 14 to 19 |
+| [`pg_migration_guard`](https://github.com/apjapj/pg_migration_guard) | will this change lock production | 0.1.0, tagged `v0.1.0`; 690 pgTAP tests green on PG 14 to 19 |
+| [`pg_index_waste`](https://github.com/apjapj/pg_index_waste) | which indexes cost more than they give | 0.1.0, tagged `v0.1.0`; 66 pgTAP tests green on PG 14 to 19 |
 
-The three extensions are separate repositories on purpose: install only what you need.
+Every release above is on GitHub and PGXN.
+
+The extensions are separate repositories on purpose: install only what you need.
 Changing the contract or the plan, and what this repository's gate does not check:
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -50,15 +56,16 @@ Each extension is pure SQL, installs with `CREATE EXTENSION`, needs no restart a
 | **Act** | The least destructive statement that will fix it, ready to paste or run with `\gexec` |
 | **Review** | Sampled history, so an incident can be examined after it has ended |
 
-Alerts from all three share one JSON payload format with a `tool` field, so one listener can route
-all of them. [`scripts/listen.sh`](scripts/listen.sh) is that listener, and it is the one piece of
+Alerts from the five tools that send them (`pg_lock_tree`, `pg_bloat_cause`, `pg_limit_runway`,
+`pg_query_regress` and `pg_config_risk`) share one JSON payload format with a `tool` field, so one
+listener can route all of them. `pg_migration_guard` and `pg_index_waste` 0.1.0 send no alerts. [`scripts/listen.sh`](scripts/listen.sh) is that listener, and it is the one piece of
 code this repository owns:
 
 ```bash
 PGHOST=... PGDATABASE=... ./scripts/listen.sh
 ```
 
-It opens three `LISTEN`s in one session and prints each payload as it arrives, routed on `tool`.
+It opens one `LISTEN` per channel in one session and prints each payload as it arrives, routed on `tool`.
 It needs only `psql`, takes its connection from the standard libpq environment variables, and
 checks each payload against the required-key table in [ALERTS.md](ALERTS.md) as it goes, so a
 payload that has lost a key is visible at the moment it arrives. Two things it deliberately does
@@ -79,9 +86,13 @@ shallower single-function health check. Both are complementary.
 ### Install, as the overview describes it
 
 ```sql
-CREATE EXTENSION pg_lock_tree;      -- any one, or all three
+CREATE EXTENSION pg_lock_tree;        -- any one, or all seven
 CREATE EXTENSION pg_bloat_cause;
 CREATE EXTENSION pg_limit_runway;
+CREATE EXTENSION pg_query_regress;    -- reads pg_stat_statements, which needs its own preload
+CREATE EXTENSION pg_config_risk;
+CREATE EXTENSION pg_migration_guard;
+CREATE EXTENSION pg_index_waste;
 ```
 
 A monitoring role needs `pg_read_all_stats` plus `SELECT` on each tool's views; see each tool's
@@ -151,7 +162,7 @@ The conventions are written once, there, and the three tools follow them.
 
 ### 4. ~~Share the test matrix~~ **Done: the family stack**
 
-`stacks/family.toml` is the first concrete stack: the three extensions, their pinned refs, the
+`stacks/family.toml` is the first concrete stack: the seven extensions, their pinned refs, the
 `postgres` database (pg_cron can only be created there), and the cross-tool contract.
 `scripts/coexist.sh` installs them into one database, runs every suite, and asserts that each
 sender carries `level` and `previous_level` on `alerting` with its own default channel.
@@ -161,6 +172,13 @@ not `USAGE` on its schema, so `cron.jobid_seq` raised instead of being marked un
 0.5.1. The stack runs on 14 to 19: 19 joined once PostgreSQL 19.0 was released. Any later stack
 should use this manifest format rather than invent a second one.
 
+With all seven installed, one known test fails: `pg_bloat_cause` 0.7.1's test 47, "every returned
+statement has balanced single quotes". The defect is in the test, not the extension: the expression
+lacks brackets, so `%` binds before `-` and any non-empty statement counts as unbalanced. It shows
+only when `bloat_cause_command()` returns a row, which the other suites' tables cause. The fix is
+due in the next `pg_bloat_cause` release. Every other suite passes on every major, and the
+contract holds.
+
 ### 5. ~~Add `tool` to pg_lock_tree~~ **Done: pg_lock_tree 1.1.11**
 
 `pg_lock_tree` 1.1.11 added `tool`, `subject` and `sampled_at` to both payloads, with the payload
@@ -168,7 +186,7 @@ validated against the contract by its alert test in `pg_lock_tree`.
 
 ### 6. ~~Ship a reference listener~~ **Done: [`scripts/listen.sh`](scripts/listen.sh)**
 
-`LISTEN`s on all three channels in one session and prints the payloads, routing on `tool`. A `psql`
+`LISTEN`s on every contract channel in one session and prints the payloads, routing on `tool`. A `psql`
 loop rather than `listen.py`, for one reason: `psql` ships with every PostgreSQL installation, so
 this runs anywhere without a driver. It proves the shared format works and is the thing a rota
 copies. It stays an example, not a component: paging is still the deployment's job, and the script
@@ -189,10 +207,9 @@ Update this page once 1 to 3 are decided: correct the version line, add the
 
 ### 8. Make the family public, starting with pg_lock_tree
 
-The repositories are public, the current releases are tagged and released (`v1.6.0`, `v0.7.1`,
-`v0.7.3`), all three are on PGXN, and `main` is protected by a pull-request rule on both GitHub
-and Forgejo. The `SECURITY.md` files point at GitHub's private vulnerability reporting, which is
-enabled on all four.
+The repositories are public, every current release is tagged and on PGXN, and `main` is protected
+by a pull-request rule on both GitHub and Forgejo. The `SECURITY.md` files point at GitHub's
+private vulnerability reporting, which is enabled on all eight.
 
 ## Decisions
 

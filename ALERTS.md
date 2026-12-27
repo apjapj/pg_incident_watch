@@ -9,10 +9,12 @@ contract nobody will implement.
 
 - `pg_lock_tree` implements it, since 1.1.11. See its `docs/alerting.md`, and the shipped payloads
   [below](#pg_lock_trees-payloads-as-shipped).
-- `pg_bloat_cause` implements it from 0.4.0, `pg_limit_runway` from 0.5.0, and `pg_config_risk` from
-  0.1.0. All four send the five required keys. The three escalating tools also send `level` and
-  `previous_level` on `alerting`; `pg_config_risk` is binary, sends `level` 1 with `previous_level`
-  null, and never escalates.
+- `pg_bloat_cause` implements it from 0.4.0, `pg_limit_runway` from 0.5.0, and `pg_config_risk` and
+  `pg_query_regress` from 0.1.0. All five send the five required keys. The four escalating tools also
+  send `level` and `previous_level` on `alerting`; `pg_config_risk` is binary, sends `level` 1 with
+  `previous_level` null, and never escalates.
+- `pg_migration_guard` and `pg_index_waste` send no alerts. `pg_migration_guard` answers a question
+  asked before a change, so there is nothing to watch; `pg_index_waste` 0.1.0 has no Detect stage yet.
 
 The payload contract itself does not depend on the PostgreSQL version. The family's version floor,
 PostgreSQL 14 and later, is decided in the README, step 2.
@@ -23,7 +25,7 @@ Present in **every** payload from **every** tool.
 
 | key | type | meaning |
 |---|---|---|
-| `tool` | string | Which extension sent this. One of `pg_lock_tree`, `pg_bloat_cause`, `pg_limit_runway`, `pg_config_risk`. |
+| `tool` | string | Which extension sent this. One of `pg_lock_tree`, `pg_bloat_cause`, `pg_limit_runway`, `pg_config_risk`, `pg_query_regress`. |
 | `channel` | string | The channel it was sent on. Defaults to the tool's name. |
 | `event` | string | `alerting` or `cleared`. See below. `escalated` is reserved and sent by no tool. |
 | `subject` | string | What the alert is about, and **stable across the samples of one incident**. This is the dedup key. |
@@ -52,6 +54,8 @@ merely look similar**.
   or `xid wraparound`. Whatever makes it nameable in a message to a human.
 - **Setting-rooted** (`pg_config_risk`): `setting <name>`, such as `setting fsync`. The setting is the
   problem, so it is the identity; its value can change without becoming a different incident.
+- **Statement-rooted** (`pg_query_regress`): `queryid <id>`, with ` (toplevel false)` appended for a
+  nested statement, because the identity is the pair `(queryid, toplevel)`. Never the query text.
 
 A tool whose natural subject changes between samples has a modelling problem, not a formatting one,
 and should say so rather than emit a subject that is subtly unstable.
@@ -78,9 +82,10 @@ escalation. The point of reading it after the increment is that "`notify_count`"
 here is invisible in prose. A level therefore counts how far an incident has climbed, one step per
 rung, and matches a per-tool severity that rises one step at a time, as `pg_bloat_cause`'s rungs do. The
 `cleared` payload carries the **last level reached** at `level`, with `previous_level` absent, so a
-listener sees how far the incident got before it cleared. All four send `level`. The escalating
-three send the pair: `pg_lock_tree` from 1.2.0, `pg_bloat_cause` from 0.4.0 and `pg_limit_runway`
-from 0.5.0. `pg_config_risk` sends `level` 1 with `previous_level` null and never escalates.
+listener sees how far the incident got before it cleared. All five send `level`. The escalating
+four send the pair: `pg_lock_tree` from 1.2.0, `pg_bloat_cause` from 0.4.0, `pg_limit_runway` from
+0.5.0 and `pg_query_regress` from 0.1.0. `pg_config_risk` sends `level` 1 with `previous_level` null
+and never escalates.
 
 This was decided rather than assumed. A new event value would have meant every consumer writing a
 branch for something the payload can already say, and the escalation rule is unchanged either way:
@@ -154,6 +159,26 @@ escalation.
 value, and `value` is the setting's current value; neither is text from a configuration file. The
 cleared payload carries `setting`, `value`, `source` and `risk_level`, and omits `previous_level`.
 
+### `pg_query_regress`'s payload, as shipped
+
+`query_regress_notify()` sends one `alerting` when a statement regresses, and again when its added
+total time has at least doubled since the last notification; `query_regress_notify_resolved()`
+sends one `cleared` when the regression is gone. `level` is 1 at onset and rises by one on each
+escalation, with `previous_level` null at onset. `sampled_at` is the time of the `NOTIFY`, not of the
+stored snapshot.
+
+```json
+{"tool":"pg_query_regress","channel":"query_regress","event":"alerting",
+ "subject":"queryid 4242424242424242","sampled_at":"2026-12-14T10:00:00.000+00:00",
+ "level":1,"previous_level":null,"queryid":4242424242424242,"toplevel":true,
+ "added_total_ms":15234.5,"baseline_mean_ms":2.1,"current_mean_ms":6.8,"calls":3240,
+ "hint":"mean execution time rose while rows per call stayed flat; the plan or data may have changed"}
+```
+
+`queryid`, `toplevel`, `added_total_ms`, `baseline_mean_ms`, `current_mean_ms`, `calls` and `hint`
+are its own keys. Neither event carries query text, a user id or a connection string. The cleared
+payload carries the last level reached and the last stored values, and omits `previous_level`.
+
 ## Optional keys
 
 | key | meaning |
@@ -167,8 +192,8 @@ cleared payload carries `setting`, `value`, `source` and `risk_level`, and omits
    a breaking change.
 2. **Values are only ever added within a key.** `event` gains vocabulary; it does not lose any.
 3. **One channel per tool**, named for the tool's short name, so a listener can `LISTEN` to exactly
-   what it routes: `lock_tree`, `bloat_cause`, `limit_runway`, `config_risk`. The short name rather
-   than the full one because `pg_lock_tree` shipped as `lock_tree` and renaming a channel that
+   what it routes: `lock_tree`, `bloat_cause`, `limit_runway`, `config_risk`, `query_regress`. The
+   short name rather than the full one because `pg_lock_tree` shipped as `lock_tree` and renaming a channel that
    listeners already use moves them off it silently, which is not a failure anyone would notice.
    A shared `incident_watch` channel was considered and rejected: it would mean every consumer parses
    every payload to route it, which is the problem `tool` exists to solve.
