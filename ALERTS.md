@@ -17,7 +17,7 @@ contract nobody will implement.
   asked before a change, so there is nothing to watch; `pg_index_waste` 0.1.0 has no Detect stage yet.
 
 The payload contract itself does not depend on the PostgreSQL version. The family's version floor,
-PostgreSQL 14 and later, is decided in the README, step 2.
+PostgreSQL 14 and later, was decided in [docs/plan-history.md](docs/plan-history.md), step 2.
 
 ## Required keys
 

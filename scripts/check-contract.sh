@@ -166,9 +166,17 @@ step "the senders are named"
 for t in pg_lock_tree pg_bloat_cause pg_limit_runway pg_config_risk pg_query_regress; do
   grep -q "$t" ALERTS.md && ok "$t is named in ALERTS.md" || bad "$t is not named in ALERTS.md"
 done
-for t in pg_lock_tree pg_bloat_cause pg_limit_runway pg_config_risk pg_query_regress pg_migration_guard pg_index_waste; do
-  grep -q "$t" README.md && ok "$t is named in README.md" || bad "$t is not named in README.md"
-done
+
+# ---------------------------------------------------------------- the family table
+step "the README family table matches the family list and the stack pins"
+# Generated, so it cannot drift by hand: scripts/family-table.py rebuilds it from scripts/family.toml
+# and stacks/family.toml and fails on a difference, on a name in one file but not the other, and on a
+# README line that counts the family.
+if out=$(python3 scripts/family-table.py 2>&1); then
+  ok "family table matches scripts/family.toml and stacks/family.toml"
+else
+  while IFS= read -r line; do bad "$line"; done <<< "$out"
+fi
 
 # ---------------------------------------------------------------- local links resolve
 step "every local link the docs mention exists"
@@ -185,7 +193,7 @@ step "every local link the docs mention exists"
 is_sibling_ref() {
   local p=$1
   # Explicit sibling repo prefix, e.g. pg_lock_tree/CONTRIBUTING.md
-  case "$p" in pg_lock_tree/*|pg_bloat_cause/*|pg_limit_runway/*|pg_config_risk/*|pg_query_regress/*|pg_migration_guard/*|pg_index_waste/*) return 0 ;; esac
+  case "$p" in pg_*/*) [ -d "${p%%/*}" ] || return 0 ;; esac
   # A file this repo does not own but a sibling does. These appear as bare "docs/alerting.md",
   # "INSTALL.md", "scripts/matrix.sh" in prose that names the sibling in the same sentence, so they
   # are checked by name against what the siblings actually ship.

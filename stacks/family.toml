@@ -1,4 +1,4 @@
-# The family stack: the seven extensions installed together in one database.
+# The family stack: every released extension installed together in one database.
 #
 # This is the first concrete "tested stack". Any later stack should adopt this format rather
 # than invent another: a list of extensions, their pinned refs, the database, and the checks
@@ -22,7 +22,7 @@ name = "pg_bloat_cause"
 repo = "https://github.com/apjapj/pg_bloat_cause"
 # Pins move only to a tag that exists: scripts/coexist.sh resolves every ref with git rev-parse
 # before it installs anything, so a ref that does not exist is a stack that cannot run.
-ref = "v0.7.1"
+ref = "v0.7.2"
 
 [[extension]]
 name = "pg_limit_runway"
@@ -49,6 +49,21 @@ ref = "v0.1.0"
 [[extension]]
 name = "pg_index_waste"
 repo = "https://github.com/apjapj/pg_index_waste"
+ref = "v0.1.0"
+
+[[extension]]
+name = "pg_slow_cause"
+repo = "https://github.com/apjapj/pg_slow_cause"
+ref = "v0.1.0"
+
+[[extension]]
+name = "pg_wal_pressure"
+repo = "https://github.com/apjapj/pg_wal_pressure"
+ref = "v0.1.0"
+
+[[extension]]
+name = "pg_lag_cause"
+repo = "https://github.com/apjapj/pg_lag_cause"
 ref = "v0.1.0"
 
 [contract]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/listen.sh: the reference listener for pg_incident_watch, step 6 of the plan.
+# scripts/listen.sh: the reference listener for pg_incident_watch.
 #
 # One session, one LISTEN per contract channel, every payload printed as it arrives, routed on `tool`.
 #

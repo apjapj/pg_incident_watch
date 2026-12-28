@@ -13,8 +13,8 @@ CREATE EXTENSION pg_limit_runway;   -- what will break next
 ```
 
 Any one is useful on its own. They do not depend on each other, and the umbrella tests them
-together with the four newer tools (`pg_query_regress`, `pg_config_risk`, `pg_migration_guard` and
-`pg_index_waste`), all seven in one database. This page covers the three incident tools.
+together with the rest of the family in one database. This page covers these three; the
+[README](../README.md) lists the whole family.
 
 ## Minute 2: give the reader the grants
 

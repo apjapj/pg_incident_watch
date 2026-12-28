@@ -11,11 +11,10 @@ gate, and this file is how to work with it.
 ./scripts/check-contract.sh
 ```
 
-Twenty-nine checks, all pure text: the family licence stays byte-identical to the other
-family repositories, the shipped payloads in ALERTS.md carry all five required keys, both
-`alerting` and `cleared` appear, every alert sender is named in ALERTS.md and every tool in
-the README, local links
-resolve, and no document contains an em-dash or an en-dash. It needs no database, no
+All pure text: the family licence stays byte-identical to the other family repositories,
+the README's family table matches the list and the stack pins, the shipped payloads in
+ALERTS.md carry all five required keys, both `alerting` and `cleared` appear, every alert
+sender is named in ALERTS.md and every tool in the README, local links resolve, and no document contains an em-dash or an en-dash. It needs no database, no
 network and no superuser, so it runs the same on your machine and in CI, on both GitHub
 Actions and Forgejo.
 
@@ -28,10 +27,11 @@ Run the gate before you push. It is cheap enough to sit in a pre-commit hook.
 
 These are the ways a change here can be wrong without the gate noticing.
 
-- **Version and status claims.** The sibling table in the README and the release state in
-  the sibling repositories are the most likely thing to go stale, and nothing here reads
-  a tag from another repository. When you cut or release a sibling, re-read the table
-  against the tags and the releases, not from memory. It has already been wrong twice: a
+- **Version and status claims.** The family table in the README is generated from
+  `scripts/family.toml` and the pins in `stacks/family.toml` by `scripts/family-table.py`, and
+  the gate fails when it is stale. Nothing here reads a tag from another repository, though:
+  when you cut or release a sibling, move its pin and check it against the tags and the
+  releases, not from memory. It has already been wrong twice: a
   sibling tagged but described as "not yet tagged", and another whose table named one
   tag where two existed.
 - **Whether the alert senders still match the contract.** The gate checks ALERTS.md's
@@ -161,7 +161,7 @@ it, and a reader's eye catches it before anything else.
 
 ## Licensing
 
-`LICENSE` is the PostgreSQL Licence and is byte-identical across all eight repositories of
+`LICENSE` is the PostgreSQL Licence and is byte-identical across every repository of
 the family. The gate checks the md5. Do not reformat it, do not add a copyright line to
 another file, and do not make it "more standard": the text is GitHub's PostgreSQL
 template precisely so GitHub detects it and shows `PostgreSQL` in the sidebar.
