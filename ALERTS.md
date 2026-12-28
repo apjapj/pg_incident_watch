@@ -207,10 +207,37 @@ payload carries the last level reached and the last stored values, and omits `pr
    error rather than a quiet omission. Treat 7999 bytes as a hard ceiling, not a target. No unbounded
    arrays: a count and one example, not the list.
 5. **No query text and no credentials in a payload.** A channel is readable by any role that can
-   `LISTEN`, and payloads end up in pagers and chat logs. Name the statement by its `query_id`, or by
-   a lock or relation name, and let the reader look up the text with the privileges they have.
+   `LISTEN`, and payloads end up in pagers and chat logs. Name the statement by a lock or relation
+   name, or by its `query_id` as far as rule 7 allows, and let the reader look up the text with the
+   privileges they have.
 6. **Deduplication is the sender's job, not the listener's.** A listener that receives three
    `alerting` messages for one subject has received a bug, and the right response is to report it.
+7. **A payload carries only what any connecting role can already read.** PostgreSQL lets every role
+   that can connect to the database `LISTEN` on any channel, so grants on a tool's tables do not
+   protect what its payloads say. A payload may carry only what such a role can already read from
+   the catalogs and the statistics views. Anything gated stays out: query text, values from
+   `pg_authid`, columns restricted to `pg_read_all_stats` or `pg_monitor`, other users' session
+   state and timings, and values of objects the role has no privilege on. Name the object and the
+   kind of problem, and leave the details to the reader function, which runs with the caller's
+   rights.
+
+### Where shipped payloads do not meet rule 7 yet
+
+Rule 7 was written after these releases. Each item below is small, and each is due to be trimmed
+in that tool's next release.
+
+- `pg_bloat_cause`: `cause_detail` gives the holding session's state and how long it has held its
+  transaction or lock, which `pg_stat_activity` hides from roles without the right to see that
+  session.
+- `pg_lock_tree`: `longest_wait` gives wait timing that `pg_stat_activity` hides in the same way.
+  The other fields are visible through `pg_stat_activity`, `pg_locks` and `pg_blocking_pids()`.
+- `pg_limit_runway`: for a sequence, how close it is to its maximum and when it runs out, which
+  `pg_sequences` hides from roles without privilege on that sequence.
+- `pg_query_regress`: the `queryid` of another user's statement, which `pg_stat_statements` hides
+  from roles that may not see that user's statements.
+
+`pg_config_risk`'s payloads meet the rule: every setting it reports is readable in `pg_settings` by
+any role.
 
 ## Adding a tool
 
@@ -218,3 +245,6 @@ Copy the five required keys. Send `alerting` once and `cleared` once per subject
 materially-worse threshold, send `level` and `previous_level` on the `alerting` event and say what
 "materially worse" is in its own documentation. Write its tests to assert the required keys are
 present, which is the check that keeps the family a family.
+
+Before a tool sends its first alert, compare each payload field with what a role with no grants can
+read (rule 7), and say in the tool's own documentation what its payloads show.
