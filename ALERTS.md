@@ -13,8 +13,10 @@ contract nobody will implement.
   `pg_query_regress` from 0.1.0. All five send the five required keys. The four escalating tools also
   send `level` and `previous_level` on `alerting`; `pg_config_risk` is binary, sends `level` 1 with
   `previous_level` null, and never escalates.
-- `pg_migration_guard` and `pg_index_waste` send no alerts. `pg_migration_guard` answers a question
-  asked before a change, so there is nothing to watch; `pg_index_waste` 0.1.0 has no Detect stage yet.
+- The other family tools send no alerts yet. `pg_migration_guard` and `pg_slow_cause` answer a
+  question about one statement or plan that you hand them, so there is nothing to watch;
+  `pg_index_waste`, `pg_wal_pressure` and `pg_lag_cause` have no Detect stage in 0.1.0. A tool joins
+  this list, rule 3 and the listener in the release that adds its sender.
 
 The payload contract itself does not depend on the PostgreSQL version. The family's version floor,
 PostgreSQL 14 and later, was decided in [docs/plan-history.md](docs/plan-history.md), step 2.
