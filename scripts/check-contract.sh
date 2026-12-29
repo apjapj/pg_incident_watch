@@ -116,10 +116,10 @@ if [ ! -f "$LISTENER" ]; then
   bad "$LISTENER is missing: the README and the plan point at it"
 else
   # Rule 3 names the channels. Take them from the contract sentence rather than from a list here.
-  contract_channels=$(sed -n 's/.*`lock_tree`, `bloat_cause`, `limit_runway`, `config_risk`, `query_regress`.*/lock_tree bloat_cause limit_runway config_risk query_regress/p' ALERTS.md | head -1)
+  contract_channels=$(sed -n 's/.*`lock_tree`, `bloat_cause`, `limit_runway`, `config_risk`, `query_regress`, `index_waste`, `wal_pressure`.*/lock_tree bloat_cause limit_runway config_risk query_regress index_waste wal_pressure/p' ALERTS.md | head -1)
   [ -n "$contract_channels" ] \
     && ok "rule 3 names these channels: $contract_channels" \
-    || bad "could not find the channel list in rule 3 of ALERTS.md; expected one sentence naming lock_tree, bloat_cause, limit_runway, config_risk, query_regress"
+    || bad "could not find the channel list in rule 3 of ALERTS.md; expected one sentence naming lock_tree, bloat_cause, limit_runway, config_risk, query_regress, index_waste, wal_pressure"
 
   # What the listener declares, from its own default assignment. Collapse runs of whitespace to a
   # single space rather than deleting every space, which would also delete the separators and make
@@ -163,7 +163,8 @@ fi
 
 # ---------------------------------------------------------------- the senders are named
 step "the senders are named"
-for t in pg_lock_tree pg_bloat_cause pg_limit_runway pg_config_risk pg_query_regress; do
+for t in pg_lock_tree pg_bloat_cause pg_limit_runway pg_config_risk pg_query_regress pg_index_waste \
+         pg_wal_pressure; do
   grep -q "$t" ALERTS.md && ok "$t is named in ALERTS.md" || bad "$t is not named in ALERTS.md"
 done
 

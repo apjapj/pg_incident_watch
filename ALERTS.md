@@ -9,14 +9,15 @@ contract nobody will implement.
 
 - `pg_lock_tree` implements it, since 1.1.11. See its `docs/alerting.md`, and the shipped payloads
   [below](#pg_lock_trees-payloads-as-shipped).
-- `pg_bloat_cause` implements it from 0.4.0, `pg_limit_runway` from 0.5.0, and `pg_config_risk` and
-  `pg_query_regress` from 0.1.0. All five send the five required keys. The four escalating tools also
-  send `level` and `previous_level` on `alerting`; `pg_config_risk` is binary, sends `level` 1 with
-  `previous_level` null, and never escalates.
+- `pg_bloat_cause` implements it from 0.4.0, `pg_limit_runway` from 0.5.0, `pg_config_risk` and
+  `pg_query_regress` from 0.1.0, and `pg_index_waste` and `pg_wal_pressure` from 0.2.0. All seven
+  send the five required keys. The five escalating tools also send `level` and `previous_level` on
+  `alerting`; `pg_config_risk` and `pg_index_waste` are binary, send `level` 1 with `previous_level`
+  null, and never escalate.
 - The other family tools send no alerts yet. `pg_migration_guard` and `pg_slow_cause` answer a
   question about one statement or plan that you hand them, so there is nothing to watch;
-  `pg_index_waste`, `pg_wal_pressure` and `pg_lag_cause` have no Detect stage in 0.1.0. A tool joins
-  this list, rule 3 and the listener in the release that adds its sender.
+  `pg_lag_cause` has no Detect stage in 0.1.0. A tool joins this list, rule 3 and the listener in
+  the release that adds its sender.
 
 The payload contract itself does not depend on the PostgreSQL version. The family's version floor,
 PostgreSQL 14 and later, was decided in [docs/plan-history.md](docs/plan-history.md), step 2.
@@ -27,7 +28,7 @@ Present in **every** payload from **every** tool.
 
 | key | type | meaning |
 |---|---|---|
-| `tool` | string | Which extension sent this. One of `pg_lock_tree`, `pg_bloat_cause`, `pg_limit_runway`, `pg_config_risk`, `pg_query_regress`. |
+| `tool` | string | Which extension sent this. One of `pg_lock_tree`, `pg_bloat_cause`, `pg_limit_runway`, `pg_config_risk`, `pg_query_regress`, `pg_index_waste`, `pg_wal_pressure`. |
 | `channel` | string | The channel it was sent on. Defaults to the tool's name. |
 | `event` | string | `alerting` or `cleared`. See below. `escalated` is reserved and sent by no tool. |
 | `subject` | string | What the alert is about, and **stable across the samples of one incident**. This is the dedup key. |
@@ -58,6 +59,13 @@ merely look similar**.
   problem, so it is the identity; its value can change without becoming a different incident.
 - **Statement-rooted** (`pg_query_regress`): `queryid <id>`, with ` (toplevel false)` appended for a
   nested statement, because the identity is the pair `(queryid, toplevel)`. Never the query text.
+- **Index-rooted** (`pg_index_waste`): the kind of problem and the schema-qualified index name, such
+  as `idle index public.orders_status_idx`. It is fixed when the alert starts and kept until it
+  clears, so renaming the index does not split one incident in two.
+- **WAL-rooted** (`pg_wal_pressure`): the kind of problem and what holds the WAL, such as
+  `wal slot holding WAL reporting_replica` or `wal standby not consuming <application_name>`. Archive
+  and checkpoint alerts have one subject each per server: `wal archive failing` and
+  `wal checkpoints forced by load`.
 
 A tool whose natural subject changes between samples has a modelling problem, not a formatting one,
 and should say so rather than emit a subject that is subtly unstable.
@@ -84,10 +92,10 @@ escalation. The point of reading it after the increment is that "`notify_count`"
 here is invisible in prose. A level therefore counts how far an incident has climbed, one step per
 rung, and matches a per-tool severity that rises one step at a time, as `pg_bloat_cause`'s rungs do. The
 `cleared` payload carries the **last level reached** at `level`, with `previous_level` absent, so a
-listener sees how far the incident got before it cleared. All five send `level`. The escalating
-four send the pair: `pg_lock_tree` from 1.2.0, `pg_bloat_cause` from 0.4.0, `pg_limit_runway` from
-0.5.0 and `pg_query_regress` from 0.1.0. `pg_config_risk` sends `level` 1 with `previous_level` null
-and never escalates.
+listener sees how far the incident got before it cleared. All seven send `level`. The escalating
+five send the pair: `pg_lock_tree` from 1.2.0, `pg_bloat_cause` from 0.4.0, `pg_limit_runway` from
+0.5.0, `pg_query_regress` from 0.1.0 and `pg_wal_pressure` from 0.2.0. `pg_config_risk` and
+`pg_index_waste` send `level` 1 with `previous_level` null and never escalate.
 
 This was decided rather than assumed. A new event value would have meant every consumer writing a
 branch for something the payload can already say, and the escalation rule is unchanged either way:
@@ -139,9 +147,9 @@ to it.
 
 `blocked_at_most` and `notified_count` are `pg_lock_tree`'s own keys: what the incident peaked at, and
 how many notifications it took. Values above are illustrative; the key set and order are the shipped
-ones. `waiting_for` is the lock mode and what it is on, and the relation is rendered with `regclass`,
-so it is schema-qualified only when it is off the reading session's `search_path`; it is not a stable
-key and is shown for a reader, not to route on.
+ones. `waiting_for` is the lock mode and what it is on. From 1.7.0 the relation is always
+schema-qualified (`AccessShareLock on public.ledger`); before that it followed the reading session's
+`search_path`. It is not a stable key and is shown for a reader, not to route on.
 
 ### `pg_config_risk`'s payload, as shipped
 
@@ -181,6 +189,47 @@ stored snapshot.
 are its own keys. Neither event carries query text, a user id or a connection string. The cleared
 payload carries the last level reached and the last stored values, and omits `previous_level`.
 
+### `pg_index_waste`'s payload, as shipped
+
+`index_waste_notify()` sends one `alerting` per new invalid index, new exact duplicate, or index whose
+scans stopped for a whole window (30 days by default), read from the latest stored sample.
+`index_waste_notify_resolved()` sends one `cleared` when a later sample shows the problem is over.
+Binary, like `pg_config_risk`: `level` is 1, and `previous_level` is null on `alerting` and absent on
+`cleared`.
+
+```json
+{"tool":"pg_index_waste","channel":"index_waste","event":"alerting","subject":"idle index public.orders_status_idx",
+ "sampled_at":"2026-12-28T13:00:02.418+00:00","level":1,"previous_level":null,"alert":"scans stopped",
+ "schema_name":"public","table_name":"orders","index_name":"orders_status_idx","index_bytes":44040192,
+ "idx_scan":1830,"duplicate_of":null,"still_since":"2026-11-20T13:00:00+00:00",
+ "sample_time":"2026-12-28T13:00:00+00:00"}
+```
+
+`alert`, `schema_name`, `table_name`, `index_name`, `index_bytes`, `idx_scan`, `duplicate_of`,
+`still_since` and `sample_time` are its own keys; `sample_time` is the stored sample the alert was
+read from. The cleared payload carries `alert`, the three names, a `reason` and `sample_time`. No
+query text and no index definition are sent.
+
+### `pg_wal_pressure`'s payload, as shipped
+
+`wal_pressure_notify()` sends `alerting` for a slot that retains at least 1 GiB, a standby whose flush
+lag is at least 30 seconds, a failing archiver, and a checkpoint window forced by load, read from the
+latest stored sample on the primary. The slot and standby alerts escalate each time the value has at
+least doubled since the last notification; the other two are binary. `wal_pressure_notify_resolved()`
+sends one `cleared` when the problem is over, at half the onset value for the two that escalate.
+
+```json
+{"tool":"pg_wal_pressure","channel":"wal_pressure","event":"alerting","subject":"wal slot holding WAL reporting_replica",
+ "sampled_at":"2026-12-28T14:02:00.418+00:00","level":2,"previous_level":1,"alert":"slot holding WAL",
+ "object":"reporting_replica","retained_bytes":3221225472,"flush_lag_seconds":null,"slot_type":"physical",
+ "active":false,"wal_status":"extended","ready_files":null,"last_failed_time":null,"last_archived_time":null,
+ "checkpoints_requested":null,"checkpoints_timed":null,"sample_time":"2026-12-28T14:02:00+00:00"}
+```
+
+Every key after `previous_level` is its own. Each alert fills only its own fields and leaves the
+others null. The cleared payload carries `alert`, `object`, `peak_value`, `first_seen`, a `reason`
+and `sample_time`. No query text, host, connection string or client address is sent.
+
 ## Optional keys
 
 | key | meaning |
@@ -194,7 +243,7 @@ payload carries the last level reached and the last stored values, and omits `pr
    a breaking change.
 2. **Values are only ever added within a key.** `event` gains vocabulary; it does not lose any.
 3. **One channel per tool**, named for the tool's short name, so a listener can `LISTEN` to exactly
-   what it routes: `lock_tree`, `bloat_cause`, `limit_runway`, `config_risk`, `query_regress`. The
+   what it routes: `lock_tree`, `bloat_cause`, `limit_runway`, `config_risk`, `query_regress`, `index_waste`, `wal_pressure`. The
    short name rather than the full one because `pg_lock_tree` shipped as `lock_tree` and renaming a channel that
    listeners already use moves them off it silently, which is not a failure anyone would notice.
    A shared `incident_watch` channel was considered and rejected: it would mean every consumer parses
@@ -223,8 +272,10 @@ payload carries the last level reached and the last stored values, and omits `pr
 
 ### Where shipped payloads do not meet rule 7 yet
 
-Rule 7 was written after these releases. Each item below is small, and each is due to be trimmed
-in that tool's next release.
+Rule 7 was written after these tools first sent alerts, and the December 2026 releases kept their
+payloads as they were: `pg_lock_tree` 1.7.0, `pg_bloat_cause` 0.8.0, `pg_limit_runway` 0.8.0,
+`pg_query_regress` 0.2.0 and `pg_wal_pressure` 0.2.0 still send the fields below. Each item is small,
+and each is due to be trimmed in a later release of its tool.
 
 - `pg_bloat_cause`: `cause_detail` gives the holding session's state and how long it has held its
   transaction or lock, which `pg_stat_activity` hides from roles without the right to see that
@@ -235,9 +286,13 @@ in that tool's next release.
   `pg_sequences` hides from roles without privilege on that sequence.
 - `pg_query_regress`: the `queryid` of another user's statement, which `pg_stat_statements` hides
   from roles that may not see that user's statements.
+- `pg_wal_pressure`: `flush_lag_seconds`, which `pg_stat_replication` hides from roles without
+  `pg_read_all_stats`, and `ready_files`, which is counted with `pg_ls_archive_statusdir()` and so
+  needs `pg_monitor`. The slot, archiver and checkpoint fields are readable by any role.
 
 `pg_config_risk`'s payloads meet the rule: every setting it reports is readable in `pg_settings` by
-any role.
+any role. So do `pg_index_waste`'s: index names and validity come from the catalogs, and scan counts
+and sizes from `pg_stat_user_indexes` and `pg_relation_size()`, which any role can read.
 
 ## Adding a tool
 

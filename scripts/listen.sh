@@ -43,7 +43,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-CHANNELS=(lock_tree bloat_cause limit_runway config_risk query_regress)
+CHANNELS=(lock_tree bloat_cause limit_runway config_risk query_regress index_waste wal_pressure)
 INTERVAL=0.5
 DURATION=0
 
