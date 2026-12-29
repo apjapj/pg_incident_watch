@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# scripts/listen.sh: the reference listener for pg_incident_watch, step 6 of the plan.
+# scripts/listen.sh: the reference listener for pg_incident_watch.
 #
-# One session, three LISTENs, every payload printed as it arrives, routed on `tool`.
+# One session, one LISTEN per contract channel, every payload printed as it arrives, routed on `tool`.
 #
 # It proves the shared format works end to end, and it is the thing a rota copies. It stays an
 # example rather than a component: paging is the deployment's job, and this deliberately does not
@@ -10,7 +10,7 @@
 # page was empty.
 #
 # Usage:
-#   scripts/listen.sh                          # all three channels, until interrupted
+#   scripts/listen.sh                          # every contract channel, until interrupted
 #   scripts/listen.sh --for 60                 # stop after 60 seconds
 #   scripts/listen.sh --interval 2             # two seconds between polls
 #   scripts/listen.sh lock_tree                # one channel only
@@ -43,7 +43,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-CHANNELS=(lock_tree bloat_cause limit_runway)
+CHANNELS=(lock_tree bloat_cause limit_runway config_risk query_regress index_waste wal_pressure)
 INTERVAL=0.5
 DURATION=0
 

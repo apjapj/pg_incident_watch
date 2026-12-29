@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # check-contract.sh: gate for pg_incident_watch, the umbrella that defines the family's shared
-# NOTIFY alert contract and links to the three tools.
+# NOTIFY alert contract and links to the family tools.
 #
 # This repository ships no extension: it is a contract, a plan, a licence, and one reference
 # listener. There is no extension to install and no test suite to run against a server, but the
@@ -11,10 +11,10 @@
 #     the shipped payloads parse and name the right event.
 #   - the listener agreeing with the contract: it must LISTEN on exactly the channels rule 3
 #     names, and its required-key list must be the table's, not a copy that has drifted.
-#   - the family licence staying byte-identical across all four repositories.
+#   - the family licence staying byte-identical across all the family's repositories.
 #   - every local link in the docs resolving, and the house no-em-dash rule.
 #
-# It does NOT check the three tools' versions or status against this table. That would need the
+# It does NOT check the senders' versions or status against this table. That would need the
 # siblings checked out or read over the network, and it is a design choice, not a check; the sibling
 # state in README.md is maintained by hand and is called out in CONTRIBUTING-style review.
 #
@@ -116,10 +116,10 @@ if [ ! -f "$LISTENER" ]; then
   bad "$LISTENER is missing: the README and the plan point at it"
 else
   # Rule 3 names the channels. Take them from the contract sentence rather than from a list here.
-  contract_channels=$(sed -n 's/.*`lock_tree`, `bloat_cause`, `limit_runway`.*/lock_tree bloat_cause limit_runway/p' ALERTS.md | head -1)
+  contract_channels=$(sed -n 's/.*`lock_tree`, `bloat_cause`, `limit_runway`, `config_risk`, `query_regress`, `index_waste`, `wal_pressure`.*/lock_tree bloat_cause limit_runway config_risk query_regress index_waste wal_pressure/p' ALERTS.md | head -1)
   [ -n "$contract_channels" ] \
     && ok "rule 3 names these channels: $contract_channels" \
-    || bad "could not find the channel list in rule 3 of ALERTS.md; expected one sentence naming lock_tree, bloat_cause, limit_runway"
+    || bad "could not find the channel list in rule 3 of ALERTS.md; expected one sentence naming lock_tree, bloat_cause, limit_runway, config_risk, query_regress, index_waste, wal_pressure"
 
   # What the listener declares, from its own default assignment. Collapse runs of whitespace to a
   # single space rather than deleting every space, which would also delete the separators and make
@@ -161,29 +161,40 @@ else
   fi
 fi
 
-# ---------------------------------------------------------------- the three tools are named
-step "the three tools are named"
-for t in pg_lock_tree pg_bloat_cause pg_limit_runway; do
+# ---------------------------------------------------------------- the senders are named
+step "the senders are named"
+for t in pg_lock_tree pg_bloat_cause pg_limit_runway pg_config_risk pg_query_regress pg_index_waste \
+         pg_wal_pressure; do
   grep -q "$t" ALERTS.md && ok "$t is named in ALERTS.md" || bad "$t is not named in ALERTS.md"
-  grep -q "$t" README.md && ok "$t is named in README.md" || bad "$t is not named in README.md"
 done
+
+# ---------------------------------------------------------------- the family table
+step "the README family table matches the family list and the stack pins"
+# Generated, so it cannot drift by hand: scripts/family-table.py rebuilds it from scripts/family.toml
+# and stacks/family.toml and fails on a difference, on a name in one file but not the other, and on a
+# README line that counts the family.
+if out=$(python3 scripts/family-table.py 2>&1); then
+  ok "family table matches scripts/family.toml and stacks/family.toml"
+else
+  while IFS= read -r line; do bad "$line"; done <<< "$out"
+fi
 
 # ---------------------------------------------------------------- local links resolve
 step "every local link the docs mention exists"
-# This repository documents the other three, so most paths it names live in a SIBLING repository:
+# This repository documents the other repositories, so most paths it names live in a SIBLING repository:
 # "its docs/alerting.md", "pg_lock_tree/CONTRIBUTING.md", "pg_lock_tree's scripts/matrix.sh", "each
 # tool's INSTALL.md". Those are cross-references into another repository, not local files, and this
 # gate cannot check them without the siblings checked out. What it CAN check is that a path which
 # names no sibling and is plainly meant to be local actually exists here.
 #
-# So a path is treated as local unless it names one of the three sibling repositories, or names a
+# So a path is treated as local unless it names one of the sibling repositories, or names a
 # file that belongs to a sibling (a tool's own INSTALL/CONTRIBUTING/docs/scripts file). A genuinely
 # local path in this repo is one under docs/ that is not a sibling's, or a top-level file this repo
 # owns (README, ALERTS, SECURITY, LICENSE).
 is_sibling_ref() {
   local p=$1
   # Explicit sibling repo prefix, e.g. pg_lock_tree/CONTRIBUTING.md
-  case "$p" in pg_lock_tree/*|pg_bloat_cause/*|pg_limit_runway/*) return 0 ;; esac
+  case "$p" in pg_*/*) [ -d "${p%%/*}" ] || return 0 ;; esac
   # A file this repo does not own but a sibling does. These appear as bare "docs/alerting.md",
   # "INSTALL.md", "scripts/matrix.sh" in prose that names the sibling in the same sentence, so they
   # are checked by name against what the siblings actually ship.

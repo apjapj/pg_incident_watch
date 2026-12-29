@@ -12,8 +12,9 @@ CREATE EXTENSION pg_bloat_cause;    -- what is slowing down
 CREATE EXTENSION pg_limit_runway;   -- what will break next
 ```
 
-Any one is useful on its own. They do not depend on each other, and the umbrella tests all three
-together.
+Any one is useful on its own. They do not depend on each other, and the umbrella tests them
+together with the rest of the family in one database. This page covers these three; the
+[README](../README.md) lists the whole family.
 
 ## Minute 2: give the reader the grants
 
@@ -62,7 +63,7 @@ SELECT cron.schedule('lock-tree-alert', '1 minute', $$SELECT lock_tree_notify()$
 
 That is an example, not a required schedule. The samplers and senders take their thresholds as
 arguments and do nothing until you call them. The family's reference listener, `scripts/listen.sh`,
-shows how one session can listen on all three channels.
+shows how one session can listen on every alert channel.
 
 ## If it is not working
 

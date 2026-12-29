@@ -11,6 +11,9 @@
 #
 # The database is fixed to `postgres` in the manifest because pg_lock_tree's suite creates
 # pg_cron, and pg_cron can only be created there.
+#
+# The server needs max_prepared_transactions above zero (pg_lock_tree's prepared-root tests) and
+# shared_preload_libraries=pg_cron,pg_stat_statements, with cron.database_name=postgres.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 manifest=${1:-${COEXIST_MANIFEST:-$here/stacks/family.toml}}
@@ -62,6 +65,13 @@ drop=$(IFS=,; echo "${names[*]}")
 psql -X -q -d "$STACK_DB" -c "DROP EXTENSION IF EXISTS $drop CASCADE" >/dev/null 2>&1 || true
 
 fail=0
+# Some suites create their own extension and its helpers, others expect them to exist already, so
+# the stack creates the shared helpers and every member first. pg_stat_statements is the data
+# source pg_query_regress reads, and the server must preload it.
+for x in pgtap dblink pg_stat_statements pg_cron "${names[@]}"; do
+  psql -X -q -v ON_ERROR_STOP=1 -d "$STACK_DB" -c "CREATE EXTENSION IF NOT EXISTS $x" >/dev/null \
+    || { echo "  could not create $x"; fail=1; }
+done
 for name in "${names[@]}"; do
   echo "== $name suite =="
   pg_prove --dbname "$STACK_DB" "$src_root/$name"/test/*.sql || fail=1

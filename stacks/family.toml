@@ -1,4 +1,4 @@
-# The family stack: the three extensions installed together in one database.
+# The family stack: every released extension installed together in one database.
 #
 # This is the first concrete "tested stack". Any later stack should adopt this format rather
 # than invent another: a list of extensions, their pinned refs, the database, and the checks
@@ -14,25 +14,64 @@ majors = [14, 15, 16, 17, 18, 19]
 
 [[extension]]
 name = "pg_lock_tree"
-repo = "apjapj/pg_lock_tree"
-ref = "v1.6.0"
+repo = "https://github.com/apjapj/pg_lock_tree"
+ref = "v1.7.0"
 
 [[extension]]
 name = "pg_bloat_cause"
-repo = "apjapj/pg_bloat_cause"
+repo = "https://github.com/apjapj/pg_bloat_cause"
 # Pins move only to a tag that exists: scripts/coexist.sh resolves every ref with git rev-parse
 # before it installs anything, so a ref that does not exist is a stack that cannot run.
-ref = "v0.7.1"
+ref = "v0.8.0"
 
 [[extension]]
 name = "pg_limit_runway"
-repo = "apjapj/pg_limit_runway"
+repo = "https://github.com/apjapj/pg_limit_runway"
 # Every release since v0.5.1 carries the schema-USAGE fix this stack found.
-ref = "v0.7.3"
+ref = "v0.8.0"
+
+[[extension]]
+name = "pg_query_regress"
+repo = "https://github.com/apjapj/pg_query_regress"
+# Reads pg_stat_statements, which the stack preloads and creates before the suites run.
+ref = "v0.2.0"
+
+[[extension]]
+name = "pg_config_risk"
+repo = "https://github.com/apjapj/pg_config_risk"
+ref = "v0.2.0"
+
+[[extension]]
+name = "pg_migration_guard"
+repo = "https://github.com/apjapj/pg_migration_guard"
+ref = "v0.2.0"
+
+[[extension]]
+name = "pg_index_waste"
+repo = "https://github.com/apjapj/pg_index_waste"
+ref = "v0.2.0"
+
+[[extension]]
+name = "pg_slow_cause"
+repo = "https://github.com/apjapj/pg_slow_cause"
+ref = "v0.1.0"
+
+[[extension]]
+name = "pg_wal_pressure"
+repo = "https://github.com/apjapj/pg_wal_pressure"
+ref = "v0.2.0"
+
+[[extension]]
+name = "pg_lag_cause"
+repo = "https://github.com/apjapj/pg_lag_cause"
+ref = "v0.1.0"
 
 [contract]
 # The family contract, checked across tools rather than inside one suite.
 event = "alerting"
 keys = ["level", "previous_level"]
-senders = ["lock_tree_notify", "bloat_cause_notify", "limit_runway_notify"]
-channels = ["lock_tree", "bloat_cause", "limit_runway"]
+# The seven tools that send alerts. pg_migration_guard, pg_slow_cause and pg_lag_cause send none.
+senders = ["lock_tree_notify", "bloat_cause_notify", "limit_runway_notify", "query_regress_notify",
+           "config_risk_notify", "index_waste_notify", "wal_pressure_notify"]
+channels = ["lock_tree", "bloat_cause", "limit_runway", "query_regress", "config_risk", "index_waste",
+            "wal_pressure"]
