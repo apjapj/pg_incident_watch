@@ -59,3 +59,23 @@ question = "Why is WAL piling up?"
 name = "pg_lag_cause"
 url = "https://github.com/apjapj/pg_lag_cause"
 question = "Why is the standby behind?"
+
+[[extension]]
+name = "pg_upgrade_ready"
+url = "https://github.com/apjapj/pg_upgrade_ready"
+question = "What will break when I upgrade?"
+
+[[extension]]
+name = "pg_privilege_drift"
+url = "https://github.com/apjapj/pg_privilege_drift"
+question = "Who can do more than they should?"
+
+[[extension]]
+name = "pg_connection_cause"
+url = "https://github.com/apjapj/pg_connection_cause"
+question = "Who is using all the connections?"
+
+[[extension]]
+name = "pg_corruption_scope"
+url = "https://github.com/apjapj/pg_corruption_scope"
+question = "What is damaged, and how far does it go?"

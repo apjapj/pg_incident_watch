@@ -64,14 +64,37 @@ ref = "v0.2.0"
 [[extension]]
 name = "pg_lag_cause"
 repo = "https://github.com/apjapj/pg_lag_cause"
+ref = "v0.2.0"
+
+[[extension]]
+name = "pg_upgrade_ready"
+repo = "https://github.com/apjapj/pg_upgrade_ready"
+ref = "v0.1.0"
+
+[[extension]]
+name = "pg_privilege_drift"
+repo = "https://github.com/apjapj/pg_privilege_drift"
+# Its suite drops roles and alert rows, which is why it only ever runs in a scratch database.
+ref = "v0.1.0"
+
+[[extension]]
+name = "pg_connection_cause"
+repo = "https://github.com/apjapj/pg_connection_cause"
+# Its suite installs older releases of three siblings to test version gates, then removes them.
+ref = "v0.1.0"
+
+[[extension]]
+name = "pg_corruption_scope"
+repo = "https://github.com/apjapj/pg_corruption_scope"
+# Reads amcheck, which its suite creates.
 ref = "v0.1.0"
 
 [contract]
 # The family contract, checked across tools rather than inside one suite.
 event = "alerting"
 keys = ["level", "previous_level"]
-# The seven tools that send alerts. pg_migration_guard, pg_slow_cause and pg_lag_cause send none.
+# The eight tools that send alerts. The other six send none.
 senders = ["lock_tree_notify", "bloat_cause_notify", "limit_runway_notify", "query_regress_notify",
-           "config_risk_notify", "index_waste_notify", "wal_pressure_notify"]
+           "config_risk_notify", "index_waste_notify", "wal_pressure_notify", "privilege_drift_notify"]
 channels = ["lock_tree", "bloat_cause", "limit_runway", "query_regress", "config_risk", "index_waste",
-            "wal_pressure"]
+            "wal_pressure", "privilege_drift"]

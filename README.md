@@ -25,7 +25,11 @@ The family today:
 | [`pg_index_waste`](https://github.com/apjapj/pg_index_waste) | Which indexes cost more than they give? | `v0.2.0` |
 | [`pg_slow_cause`](https://github.com/apjapj/pg_slow_cause) | What in this plan is making the query slow? | `v0.1.0` |
 | [`pg_wal_pressure`](https://github.com/apjapj/pg_wal_pressure) | Why is WAL piling up? | `v0.2.0` |
-| [`pg_lag_cause`](https://github.com/apjapj/pg_lag_cause) | Why is the standby behind? | `v0.1.0` |
+| [`pg_lag_cause`](https://github.com/apjapj/pg_lag_cause) | Why is the standby behind? | `v0.2.0` |
+| [`pg_upgrade_ready`](https://github.com/apjapj/pg_upgrade_ready) | What will break when I upgrade? | `v0.1.0` |
+| [`pg_privilege_drift`](https://github.com/apjapj/pg_privilege_drift) | Who can do more than they should? | `v0.1.0` |
+| [`pg_connection_cause`](https://github.com/apjapj/pg_connection_cause) | Who is using all the connections? | `v0.1.0` |
+| [`pg_corruption_scope`](https://github.com/apjapj/pg_corruption_scope) | What is damaged, and how far does it go? | `v0.1.0` |
 <!-- END family table -->
 
 Each extension's own page has its install notes, its tests and its PGXN link. The release column is
