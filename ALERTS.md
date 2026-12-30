@@ -10,14 +10,15 @@ contract nobody will implement.
 - `pg_lock_tree` implements it, since 1.1.11. See its `docs/alerting.md`, and the shipped payloads
   [below](#pg_lock_trees-payloads-as-shipped).
 - `pg_bloat_cause` implements it from 0.4.0, `pg_limit_runway` from 0.5.0, `pg_config_risk` and
-  `pg_query_regress` from 0.1.0, and `pg_index_waste` and `pg_wal_pressure` from 0.2.0. All seven
-  send the five required keys. The five escalating tools also send `level` and `previous_level` on
-  `alerting`; `pg_config_risk` and `pg_index_waste` are binary, send `level` 1 with `previous_level`
-  null, and never escalate.
+  `pg_query_regress` from 0.1.0, `pg_index_waste` and `pg_wal_pressure` from 0.2.0, and
+  `pg_privilege_drift` from 0.1.0. All eight send the five required keys. The five escalating tools
+  also send `level` and `previous_level` on `alerting`; `pg_config_risk`, `pg_index_waste` and
+  `pg_privilege_drift` are binary, send `level` 1 with `previous_level` null, and never escalate.
 - The other family tools send no alerts yet. `pg_migration_guard` and `pg_slow_cause` answer a
-  question about one statement or plan that you hand them, so there is nothing to watch;
-  `pg_lag_cause` has no Detect stage in 0.1.0. A tool joins this list, rule 3 and the listener in
-  the release that adds its sender.
+  question about one statement or plan that you hand them, and `pg_upgrade_ready` and
+  `pg_corruption_scope` a check that you run when you need it, so there is nothing to watch;
+  `pg_lag_cause` 0.2.0 and `pg_connection_cause` 0.1.0 have no Detect stage. A tool joins this
+  list, rule 3 and the listener in the release that adds its sender.
 
 The payload contract itself does not depend on the PostgreSQL version. The family's version floor,
 PostgreSQL 14 and later, was decided in [docs/plan-history.md](docs/plan-history.md), step 2.
@@ -28,7 +29,7 @@ Present in **every** payload from **every** tool.
 
 | key | type | meaning |
 |---|---|---|
-| `tool` | string | Which extension sent this. One of `pg_lock_tree`, `pg_bloat_cause`, `pg_limit_runway`, `pg_config_risk`, `pg_query_regress`, `pg_index_waste`, `pg_wal_pressure`. |
+| `tool` | string | Which extension sent this. One of `pg_lock_tree`, `pg_bloat_cause`, `pg_limit_runway`, `pg_config_risk`, `pg_query_regress`, `pg_index_waste`, `pg_wal_pressure`, `pg_privilege_drift`. |
 | `channel` | string | The channel it was sent on. Defaults to the tool's name. |
 | `event` | string | `alerting` or `cleared`. See below. `escalated` is reserved and sent by no tool. |
 | `subject` | string | What the alert is about, and **stable across the samples of one incident**. This is the dedup key. |
@@ -66,6 +67,11 @@ merely look similar**.
   `wal slot holding WAL reporting_replica` or `wal standby not consuming <application_name>`. Archive
   and checkpoint alerts have one subject each per server: `wal archive failing` and
   `wal checkpoints forced by load`.
+- **Alert-numbered** (`pg_privilege_drift`): `privilege <kind> #<alert_id>`, such as
+  `privilege public security definer #12`. The role and object names are the
+  finding's identity, but a payload must not carry them (rule 7), so the subject carries the kind
+  and the number of the stored alert, which stays the same until the alert clears. The names are in
+  the `privilege_drift_alert` table, which is closed to `PUBLIC`.
 
 A tool whose natural subject changes between samples has a modelling problem, not a formatting one,
 and should say so rather than emit a subject that is subtly unstable.
@@ -92,10 +98,11 @@ escalation. The point of reading it after the increment is that "`notify_count`"
 here is invisible in prose. A level therefore counts how far an incident has climbed, one step per
 rung, and matches a per-tool severity that rises one step at a time, as `pg_bloat_cause`'s rungs do. The
 `cleared` payload carries the **last level reached** at `level`, with `previous_level` absent, so a
-listener sees how far the incident got before it cleared. All seven send `level`. The escalating
+listener sees how far the incident got before it cleared. All eight send `level`. The escalating
 five send the pair: `pg_lock_tree` from 1.2.0, `pg_bloat_cause` from 0.4.0, `pg_limit_runway` from
-0.5.0, `pg_query_regress` from 0.1.0 and `pg_wal_pressure` from 0.2.0. `pg_config_risk` and
-`pg_index_waste` send `level` 1 with `previous_level` null and never escalate.
+0.5.0, `pg_query_regress` from 0.1.0 and `pg_wal_pressure` from 0.2.0. `pg_config_risk`,
+`pg_index_waste` and `pg_privilege_drift` send `level` 1 with `previous_level` null and never
+escalate.
 
 This was decided rather than assumed. A new event value would have meant every consumer writing a
 branch for something the payload can already say, and the escalation rule is unchanged either way:
@@ -230,6 +237,26 @@ Every key after `previous_level` is its own. Each alert fills only its own field
 others null. The cleared payload carries `alert`, `object`, `peak_value`, `first_seen`, a `reason`
 and `sample_time`. No query text, host, connection string or client address is sent.
 
+### `pg_privilege_drift`'s payload, as shipped
+
+`privilege_drift_notify()` sends one `alerting` per new finding that is certain and not marked as
+accepted; findings that are only for review, and rows it could not establish, stay in its history
+and do not alert. `privilege_drift_notify_resolved()` sends one `cleared` when the finding is gone
+or has been accepted. Binary: `level` is 1, and `previous_level` is null on `alerting` and absent on
+`cleared`.
+
+```json
+{"tool":"pg_privilege_drift","channel":"privilege_drift","event":"alerting",
+ "subject":"privilege public security definer #12",
+ "sampled_at":"2026-12-29T10:00:00.000+00:00","level":1,"previous_level":null,
+ "kind":"public security definer","certainty":"certain","alert_id":12,
+ "read":"privilege_drift_alert"}
+```
+
+`kind`, `certainty`, `alert_id` and `read` are its own keys; `read` names the table that holds the
+role and object names. The cleared payload carries `kind`, `certainty`, `alert_id` and `cleared_by`
+(`gone` or `accepted`). No role name, object name, credential, hash or query text is sent.
+
 ## Optional keys
 
 | key | meaning |
@@ -243,7 +270,7 @@ and `sample_time`. No query text, host, connection string or client address is s
    a breaking change.
 2. **Values are only ever added within a key.** `event` gains vocabulary; it does not lose any.
 3. **One channel per tool**, named for the tool's short name, so a listener can `LISTEN` to exactly
-   what it routes: `lock_tree`, `bloat_cause`, `limit_runway`, `config_risk`, `query_regress`, `index_waste`, `wal_pressure`. The
+   what it routes: `lock_tree`, `bloat_cause`, `limit_runway`, `config_risk`, `query_regress`, `index_waste`, `wal_pressure`, `privilege_drift`. The
    short name rather than the full one because `pg_lock_tree` shipped as `lock_tree` and renaming a channel that
    listeners already use moves them off it silently, which is not a failure anyone would notice.
    A shared `incident_watch` channel was considered and rejected: it would mean every consumer parses
@@ -289,6 +316,10 @@ and each is due to be trimmed in a later release of its tool.
 - `pg_wal_pressure`: `flush_lag_seconds`, which `pg_stat_replication` hides from roles without
   `pg_read_all_stats`, and `ready_files`, which is counted with `pg_ls_archive_statusdir()` and so
   needs `pg_monitor`. The slot, archiver and checkpoint fields are readable by any role.
+
+- `pg_privilege_drift`: the `kind` of an `md5 credential` alert says that some role still has an
+  MD5 password, which is read from `pg_authid` and only a superuser can see; one alert per role
+  also tells how many. The payload names no role.
 
 `pg_config_risk`'s payloads meet the rule: every setting it reports is readable in `pg_settings` by
 any role. So do `pg_index_waste`'s: index names and validity come from the catalogs, and scan counts
